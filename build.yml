@@ -1,5 +1,5 @@
 schema: 1
-branch: issue/120-targeted-library-tests
+branch: issue/122-reject-targeted-reuse
 modules: [ci]
 library: true
 library_tests:
