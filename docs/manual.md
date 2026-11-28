@@ -162,6 +162,12 @@ with host Python and `cadlib/src` on `PYTHONPATH`. With no selected models or
 API probes, CAD runtime batching is empty, so no reference/SolidCraft/Mitcad
 container is started. Full/permanent qualification still runs all library tests.
 
+A targeted library-test PR is intentionally **not** reusable as permanent
+qualification evidence. If tree-identical PR reuse sees a targeted
+`library_tests` list, it falls back to the normal permanent qualification
+path. Full `library_tests: all` evidence remains reusable under the existing
+identity checks.
+
 A model can declare `needs: [cadlib]`; library changes then select that model and its downstream dependents.
 
 ## API probes
