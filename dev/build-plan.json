@@ -9,7 +9,10 @@
     "selected": []
   },
   "full": false,
-  "library": false,
+  "library": true,
+  "library_tests": [
+    "test_import.py"
+  ],
   "models": [
     {
       "id": "simple-box",
@@ -27,13 +30,13 @@
       ]
     }
   ],
-  "qualification_pr": 117,
+  "qualification_pr": 121,
   "qualification_reused": true,
-  "qualification_run_id": 46040123008,
-  "qualified_head_sha": "11743106ac7c6a506b08070ac5fb15bf54d96374",
-  "qualified_source_sha": "b357353bc898a5d5e375d13af5b4e019ea72ae6c",
+  "qualification_run_id": 46185772114,
+  "qualified_head_sha": "bc64e7a3bcca04a920ffb98c976d3901f7acdc61",
+  "qualified_source_sha": "6f0a5e04e885fbce45644982992d5284bf0631c3",
   "release_only": false,
   "schema": 2,
   "selected": [],
-  "source_sha": "6d5fa913f124ee7fab22b702dfe1f6aee5e1834b"
+  "source_sha": "c4ad46aff0e7b40dffa11974f934ffc4d9b8d2b1"
 }
