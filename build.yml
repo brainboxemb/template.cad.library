@@ -1,7 +1,9 @@
 schema: 1
-branch: issue/115-local-release-contract-test
+branch: issue/120-targeted-library-tests
 modules: [ci]
-library: false
+library: true
+library_tests:
+  - test_import.py
 models: []
 api_probes: []
 tasks: [test]
