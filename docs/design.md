@@ -195,6 +195,13 @@ same branch also has `models: []` and `api_probes: []`, runtime batching is
 empty and no SolidCraft/reference/Mitcad container is started. Permanent/full
 qualification always uses the complete library suite.
 
+Tree-identical PR qualification reuse treats targeted library-test evidence as
+development-only evidence. A candidate with `library: true` and a targeted
+`library_tests` list is not reusable for a permanent lane; the permanent run
+falls back to its normal selection/execution path. Full `library_tests: all`
+evidence and legacy pre-selector schema-2 evidence remain eligible under the
+existing reuse checks.
+
 ## Model-local source contracts
 
 A physical owner may contain `tests/` for source/compiler semantics that are specific to that model. CI runs those tests only when the owner is selected. `cadlib/src` and the model root are available on `PYTHONPATH`; library dependencies are installed only when a tested owner declares `needs: [cadlib]` and they were not already installed through library selection. Reference CAD engines are not installed for these host-side tests. Geometry/native checks remain verification stages.
