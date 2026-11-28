@@ -22,6 +22,51 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(plan.models, ("box",))
             self.assertEqual(plan.api_probes, ("configuration",))
 
+    def test_library_tests_support_all_and_targeted_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            tests = repo / "cadlib" / "tests"
+            (tests / "frontend").mkdir(parents=True)
+            (tests / "test_import.py").write_text("import unittest\n")
+
+            (repo / "build.yml").write_text(
+                "schema: 1\nbranch: issue/1\nmodules: []\n"
+                "library: true\nlibrary_tests: [frontend, test_import.py]\n"
+                "models: []\napi_probes: []\ntasks: [test]\n"
+            )
+            plan = load_build(repo, "issue/1")
+            self.assertEqual(
+                plan.library_tests,
+                ("frontend", "test_import.py"),
+            )
+
+            (repo / "build.yml").write_text(
+                "schema: 1\nbranch: issue/1\nmodules: []\n"
+                "library: true\nlibrary_tests: all\n"
+                "models: []\napi_probes: []\ntasks: [test]\n"
+            )
+            self.assertIsNone(load_build(repo, "issue/1").library_tests)
+
+    def test_library_tests_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "cadlib" / "tests").mkdir(parents=True)
+            base = (
+                "schema: 1\nbranch: issue/1\nmodules: []\n"
+                "models: []\napi_probes: []\ntasks: [test]\n"
+            )
+
+            for extra, message in (
+                ("library: false\nlibrary_tests: [frontend]\n", "requires library"),
+                ("library: true\nlibrary_tests: []\n", "non-empty list"),
+                ("library: true\nlibrary_tests: [../outside]\n", "remain inside"),
+                ("library: true\nlibrary_tests: [missing]\n", "unknown library test"),
+            ):
+                (repo / "build.yml").write_text(base + extra)
+                with self.subTest(extra=extra):
+                    with self.assertRaisesRegex(ConfigError, message):
+                        load_build(repo, "issue/1")
+
     def test_api_probes_default_to_off(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)

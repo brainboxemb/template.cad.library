@@ -140,6 +140,28 @@ If the original PR becomes normally mergeable, use `/merge` instead.
 
 `cadlib/` is independent of model owners and internal modules. Selecting the library runs its source tests and builds one qualification wheel. This is not a release.
 
+A temporary branch may narrow the library's host-side Python tests with
+`library_tests` in root `build.yml`:
+
+```yaml
+library: true
+library_tests:
+  - frontend
+  - ir
+models: []
+api_probes: []
+```
+
+Selectors are relative to `cadlib/tests/` and may name test directories or
+individual test files. They must exist and may not escape that test root.
+Omitting `library_tests`, or using `library_tests: all`, runs the complete
+library test suite.
+
+This selector is intended for fast test-driven work. Library tests run directly
+with host Python and `cadlib/src` on `PYTHONPATH`. With no selected models or
+API probes, CAD runtime batching is empty, so no reference/SolidCraft/Mitcad
+container is started. Full/permanent qualification still runs all library tests.
+
 A model can declare `needs: [cadlib]`; library changes then select that model and its downstream dependents.
 
 ## API probes

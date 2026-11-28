@@ -178,6 +178,23 @@ The owner is selected once; CI expands declared implementations and applicable v
 
 The legacy single `verification:` mapping remains supported and maps to one STL verification stage.
 
+## Targeted library source tests
+
+The independent `cadlib/` owner normally runs its complete host-side Python
+suite. A temporary development branch may narrow that suite with
+`build.yml.library_tests` to one or more files/directories relative to
+`cadlib/tests/`.
+
+This is a test-development selector, not a second ownership model. Omitted
+`library_tests` or `library_tests: all` retains full library coverage.
+Selectors are validated to stay inside the library test root and must exist.
+
+Library source tests execute directly with the normal host Python interpreter
+and `cadlib/src` on `PYTHONPATH`. They do not select a CAD runtime. When the
+same branch also has `models: []` and `api_probes: []`, runtime batching is
+empty and no SolidCraft/reference/Mitcad container is started. Permanent/full
+qualification always uses the complete library suite.
+
 ## Model-local source contracts
 
 A physical owner may contain `tests/` for source/compiler semantics that are specific to that model. CI runs those tests only when the owner is selected. `cadlib/src` and the model root are available on `PYTHONPATH`; library dependencies are installed only when a tested owner declares `needs: [cadlib]` and they were not already installed through library selection. Reference CAD engines are not installed for these host-side tests. Geometry/native checks remain verification stages.
