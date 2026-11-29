@@ -1,0 +1,33 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "CAD Git: Status",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "status"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Start issue",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "start",
+        "${input:cadGitIssue}"
+      ],
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "cadGitIssue",
+      "type": "promptString",
+      "description": "GitHub issue number"
+    }
+  ]
+}

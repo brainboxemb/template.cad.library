@@ -26,4 +26,4 @@ models/
 
 Qualified standard builders remain PythonSCAD, pyBOSL2, CadQuery, build123d and SolidCraft. The template keeps the two released runtime roles separate: `reference` and `solidcraft`.
 
-Stable source is `main`, development source is `dev`. See the [manual](docs/manual.md), [design](docs/design.md), [builder contract](docs/builder-contract.md) and [plan](docs/plan.md).
+Stable source is `main`, development source is `dev`. See the [manual](docs/manual.md), [local CAD Git workflow](docs/cad-git.md), [design](docs/design.md), [builder contract](docs/builder-contract.md) and [plan](docs/plan.md).

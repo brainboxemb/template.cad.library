@@ -1,0 +1,10 @@
+schema_version = 1
+
+[work]
+default_base = "dev"
+permanent_branches = ["main", "dev", "exp"]
+branch_template = "issue/{issue}"
+remote = "origin"
+
+[focus]
+branch_file = "build.yml"
