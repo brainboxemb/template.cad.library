@@ -8,9 +8,9 @@
     ],
     "selected": []
   },
-  "full": true,
-  "library": true,
-  "library_tests": "all",
+  "full": false,
+  "library": false,
+  "library_tests": [],
   "models": [
     {
       "id": "simple-box",
@@ -28,10 +28,13 @@
       ]
     }
   ],
+  "qualification_pr": 124,
+  "qualification_reused": true,
+  "qualification_run_id": 46260908493,
+  "qualified_head_sha": "69cd6790fa864a5ceadbd5bd0655f68b010468bc",
+  "qualified_source_sha": "278268245a95a693f0fb5603ee702665126ff901",
   "release_only": false,
   "schema": 2,
-  "selected": [
-    "simple-box"
-  ],
-  "source_sha": "be5903f9c81565b356b5cf016e176e16dae1aad4"
+  "selected": [],
+  "source_sha": "f962354e81c78455009b2a2a2355fa8519c0a912"
 }
