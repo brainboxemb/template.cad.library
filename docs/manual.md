@@ -1,5 +1,24 @@
 # CAD library template manual
 
+## Documentation map
+
+- `docs/plan.md` contains only unfinished work, current ordering, blockers and
+  decisions needed for the next change. It is not a chronology.
+- `docs/design.md` records accepted architecture and durable repository
+  contracts.
+- `docs/manual.md` explains normal developer/operator usage.
+- `docs/cad-git.md` explains the local VS Code/Git workflow.
+- `docs/site-design.md` owns the Pages presentation contract.
+- `docs/log.md` is optional historical/evidence context. Add an entry only
+  when that context is useful beyond the GitHub issue/PR itself; never use it
+  to choose or order current work.
+- `docs/handoff.md` is a short entrypoint that points a new work session to
+  these maintained documents and live GitHub state.
+
+Completed work should normally remain discoverable through GitHub issues, pull
+requests, tests and durable build evidence rather than being copied into the
+plan or handoff.
+
 ## Branches and selection
 
 Normal product branches are based on `dev`; squash them into `dev`. Promote `dev` to `main` with a merge commit only when an explicit product stabilization is intended. Release branches are different: create `release/vX.Y.Z` from stable `main`, merge that short-lived branch directly to `main`, publish from the resulting stable commit, then synchronize `main -> dev` with a merge commit. Do not rebase shared permanent branches. Permanent `workflow_dispatch` runs explicitly qualify the current checked-out permanent branch head; they do not trust an event SHA that may lag immediately after a merge. Durable publication still fails closed if that branch moves again during the run.
