@@ -35,33 +35,53 @@ CAD Git: Open/update PR
 CAD Git: Finish work
 ```
 
-`Open/update PR` only works when the issue branch is clean and completely
-pushed. It derives the issue number from `issue/<number>`, uses the issue
-title, targets `dev`, and links the issue with `Closes #N`.
+`Finish work` never merges itself. It validates the matching PR/checks and
+posts only the repository-owned `/merge` command.
 
-`Finish work` requires the same clean synchronized branch, an open matching
-PR, no merge conflict and only green/skipped checks. It then posts exactly:
+## Recovery
+
+If work was accidentally started while still on `main`, `dev` or `exp`,
+do not manually reset or copy files around. Run:
 
 ```text
-/merge
+CAD Git: Recover work to issue
 ```
 
-The tool stops there. It never calls a merge action or chooses squash/merge
-commit/rebase. The repository's existing merge-policy workflow remains the only
-integration owner.
+and enter the issue number.
 
-If checks are pending or failing, finish refuses; rerun it after CI is green.
+The tool preserves tracked and untracked work in a recovery stash, updates the
+normal development base (`dev`) by fast-forward only, creates the issue branch
+from that current base, reapplies the work and removes the stash only after a
+successful apply.
+
+If applying the work is not clean, the tool stops and keeps the recovery stash
+as a backup.
+
+For a clean local branch that is merely behind its expected remote, run:
+
+```text
+CAD Git: Recover sync
+```
+
+It fetches and fast-forwards only. Ahead-only or divergent history, unresolved
+conflicts and dirty short-lived work are refused instead of being merged,
+rebased or reset automatically.
+
+There is no normal recovery path using `reset --hard`, rebase or force-push.
 
 ## Codex entrypoint
 
 A normal request can remain short:
 
-> Work on issue #127. Read AGENTS.md and the current repository docs. Use the
-> CAD Git tasks for status/start/focus/save/PR/finish. Do not choose a merge
-> method yourself.
+> Work on issue #128. Read AGENTS.md, docs/plan.md, docs/cad-git.md and the
+> relevant design/requirements first. Use the CAD Git tasks for
+> status/start/focus/save/PR/finish. If the repository is in the wrong local
+> state, use the recovery tasks instead of inventing raw destructive Git
+> commands. Do not choose a merge method yourself.
 
 ## Template acceptance boundary
 
-The complete workflow remains on template `dev` while recovery is still being
-proved. After that, the developer workflow is promoted once from template
-`dev` to stable `main`, and only then adopted in Forge.
+With recovery accepted, the local developer workflow is complete enough for a
+single template `dev -> main` stable checkpoint. Only after stable template
+`main` is green and the tool has a stable version/tag should Forge adopt the
+same template pattern.
