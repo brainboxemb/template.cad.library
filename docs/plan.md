@@ -2,14 +2,14 @@
 
 This file contains only unfinished work.
 
-## Developer workflow checkpoint
+## #134 — allow plan/log governance updates on main
 
-After the stable `tool.cad.git-project` `v0.1.0` pin is accepted on `dev`:
+Add `docs/log.md` to the narrow main-owned governance allowlist so a reviewed
+governance change can remove completed evidence from `docs/plan.md` and retain
+selected history in `docs/log.md` without a product promotion.
 
-1. integrate `dev -> main` through the repository-owned `/merge` policy;
-2. require green permanent `main` qualification;
-3. only then adopt the same stable developer-workflow pattern in
-   `brainboxemb/lib.py.solidcraft.forge`.
+After this is qualified on `dev` and stabilized on `main`, Forge #610 may
+adopt the shared plan/log boundary.
 
 ## #106 — explicit API-probe runs and isolated publication
 
