@@ -2,8 +2,15 @@
   "active": [
     "simple-box"
   ],
+  "api_probes": {
+    "available": [
+      "smoke"
+    ],
+    "selected": []
+  },
   "full": true,
   "library": true,
+  "library_tests": "all",
   "models": [
     {
       "id": "simple-box",
@@ -26,5 +33,5 @@
   "selected": [
     "simple-box"
   ],
-  "source_sha": "4f5e7451a07607691fb6b54230b5569ff29b053b"
+  "source_sha": "cd684394a45b3ad431dcc462b84e2fd52b7b899a"
 }
