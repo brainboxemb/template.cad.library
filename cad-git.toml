@@ -8,3 +8,4 @@ remote = "origin"
 
 [focus]
 branch_file = "build.yml"
+kind = "cad-library-v1"
