@@ -390,7 +390,8 @@ The merge-policy route is deliberately narrow:
 - the target is `main`;
 - the merge method is squash;
 - changed paths are exhaustively read from the pull request and may contain
-  only `AGENTS.md`, `docs/plan.md` and `docs/handoff.md`;
+  only `AGENTS.md`, `docs/plan.md`, `docs/log.md` and
+  `docs/handoff.md`;
 - any other path fails closed before merge;
 - ordinary `docs/* -> dev|exp` work keeps its existing behavior.
 
