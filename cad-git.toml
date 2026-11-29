@@ -9,3 +9,6 @@ remote = "origin"
 [focus]
 branch_file = "build.yml"
 kind = "cad-library-v1"
+
+[save]
+forbidden_prefixes = ["build/", ".cache/"]
