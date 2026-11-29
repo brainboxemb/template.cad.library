@@ -2,15 +2,6 @@
 
 This file contains only unfinished work.
 
-## #134 — allow plan/log governance updates on main
-
-Add `docs/log.md` to the narrow main-owned governance allowlist so a reviewed
-governance change can remove completed evidence from `docs/plan.md` and retain
-selected history in `docs/log.md` without a product promotion.
-
-After this is qualified on `dev` and stabilized on `main`, Forge #610 may
-adopt the shared plan/log boundary.
-
 ## #106 — explicit API-probe runs and isolated publication
 
 Add explicit API-probe runs against requested source lanes without changing
