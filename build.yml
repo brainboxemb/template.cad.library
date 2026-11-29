@@ -1,9 +1,7 @@
 schema: 1
-branch: issue/122-reject-targeted-reuse
-modules: [ci]
-library: true
-library_tests:
-  - test_import.py
+branch: issue/124-cad-git-workflow
+modules: [developer-workflow]
+library: false
 models: []
 api_probes: []
 tasks: [test]

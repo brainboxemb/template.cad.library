@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cad-library-developer-workflow"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "cad-git-project @ git+https://github.com/brainboxemb/tool.cad.git-project.git@519434635906647e8ba42c7e296af2c82d258184",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
