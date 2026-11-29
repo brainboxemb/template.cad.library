@@ -12,3 +12,6 @@ kind = "cad-library-v1"
 
 [save]
 forbidden_prefixes = ["build/", ".cache/"]
+
+[github]
+integration_comment = "/merge"

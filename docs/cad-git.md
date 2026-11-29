@@ -3,95 +3,65 @@
 This template is the first Forge/library-style consumer of
 `tool.cad.git-project`.
 
-The goal is that normal local development does not require the user or Codex to
-remember the repository's Git sequence.
-
 ## What to open
 
-Open the complete repository root in VS Code.
+Open the complete repository root in VS Code. Keep Explorer, Source Control,
+Codex and the integrated terminal available.
 
-Keep the Explorer, Source Control view, Codex panel and integrated terminal
-available. Do not open only `cadlib/`, `modules/` or a model subdirectory as
-the workspace root.
+The repo-local launcher installs the exact pinned tool revision into
+`.cache/cad-git/`; no global Python package install is required.
 
-## First use
+## Additional GitHub prerequisite
 
-Run:
+The Git-only workflow needs Python and Git.
+
+For `CAD Git: Open/update PR` and `CAD Git: Finish work`, install the
+official GitHub CLI and authenticate it once:
+
+```text
+gh auth login
+```
+
+## Normal flow
 
 ```text
 CAD Git: Status
-```
-
-The repo-local launcher creates a cached virtual environment below
-`.cache/cad-git/` and installs the exact pinned tool revision. Nothing needs
-to be installed globally.
-
-## Normal issue flow
-
-Start:
-
-```text
 CAD Git: Start issue
-```
-
-Set the smallest correct selection using one of the `CAD Git: Focus ...`
-tasks, or combine focus flags in the integrated terminal/Codex.
-
-After editing and running the relevant tests, save the work with:
-
-```text
+CAD Git: Focus ...
+# implement and test
 CAD Git: Save work
+CAD Git: Open/update PR
+# CI runs
+CAD Git: Finish work
 ```
 
-and enter the commit message.
+`Open/update PR` only works when the issue branch is clean and completely
+pushed. It derives the issue number from `issue/<number>`, uses the issue
+title, targets `dev`, and links the issue with `Closes #N`.
 
-The save operation:
-
-- works only on a short-lived branch;
-- lists the changed paths before committing;
-- rejects unresolved conflicts;
-- rejects visible paths under configured generated/cache prefixes;
-- creates a normal commit;
-- pushes normally and sets the upstream when needed;
-- never force-pushes or rewrites history.
-
-If the commit succeeded but the network push failed, invoking save again can
-retry publishing the already-local commit.
-
-The template currently forbids visible save candidates under:
+`Finish work` requires the same clean synchronized branch, an open matching
+PR, no merge conflict and only green/skipped checks. It then posts exactly:
 
 ```text
-build/
-.cache/
+/merge
 ```
 
-Ignored files remain ignored by normal Git behavior. `build.yml` is source
-selection and is not the same as the generated `build/` directory.
+The tool stops there. It never calls a merge action or chooses squash/merge
+commit/rebase. The repository's existing merge-policy workflow remains the only
+integration owner.
 
-## What is not automated yet
-
-The tool does **not** yet:
-
-- open/update a pull request;
-- request `/merge`;
-- recover common Git mistakes.
-
-Those are later command slices with separate safety contracts.
+If checks are pending or failing, finish refuses; rerun it after CI is green.
 
 ## Codex entrypoint
 
-A normal request can be short:
+A normal request can remain short:
 
-> Work on issue #126. Read AGENTS.md and the repository plan/design/manual.
-> Run CAD Git: Status first. Use CAD Git: Start issue when needed, set the
-> smallest correct focus, implement/test the work, then use CAD Git: Save work.
-> Do not choose a merge method yourself.
-
-The repository remains the context source; a long copied chat transcript is not
-required.
+> Work on issue #127. Read AGENTS.md and the current repository docs. Use the
+> CAD Git tasks for status/start/focus/save/PR/finish. Do not choose a merge
+> method yourself.
 
 ## Template acceptance boundary
 
-The complete workflow remains on template `dev` while additional command
-slices are proven. Only after PR/finish/recovery are accepted is the workflow
-promoted once to stable template `main` and then adopted in Forge.
+The complete workflow remains on template `dev` while recovery is still being
+proved. After that, the developer workflow is promoted once from template
+`dev` to stable `main`, and only then adopted in Forge.

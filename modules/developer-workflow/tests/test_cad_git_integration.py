@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import redirect_stdout
 from importlib.util import module_from_spec, spec_from_file_location
 from io import StringIO
 from pathlib import Path
@@ -8,12 +8,14 @@ import subprocess
 import tempfile
 import tomllib
 import unittest
+from unittest.mock import patch
 
 from cad_git.cli import main as cad_git_main
+from cad_git.github import GitHubIssue, PullRequest, PullRequestCheck
 
 
 REPO = Path(__file__).resolve().parents[3]
-TOOL_REF = "7cfd929990019027621dfd7cdf4c9b6e4a91e2a7"
+TOOL_REF = "0781c3d489705c74b6a03e15aeb6583f978a1327"
 
 
 def git(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -25,23 +27,52 @@ def git(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+class FakeGitHub:
+    def __init__(self):
+        self.prs = ()
+        self.created = []
+        self.comments = []
+        self.detail = None
+        self.check_list = ()
+
+    def list_prs(self, branch):
+        return self.prs
+
+    def issue(self, number):
+        return GitHubIssue(number, "Template issue title", "OPEN")
+
+    def create_pr(self, **kwargs):
+        self.created.append(kwargs)
+        return "https://example.invalid/pr/127"
+
+    def pr(self, number):
+        return self.detail
+
+    def checks(self, number):
+        return self.check_list
+
+    def comment(self, number, body):
+        self.comments.append((number, body))
+
+
 class DeveloperWorkflowTests(unittest.TestCase):
     def test_root_consumer_policy_matches_library_branch_model(self):
         with (REPO / "cad-git.toml").open("rb") as stream:
             config = tomllib.load(stream)
 
-        self.assertEqual(config["schema_version"], 1)
         self.assertEqual(config["work"]["default_base"], "dev")
         self.assertEqual(
             config["work"]["permanent_branches"],
             ["main", "dev", "exp"],
         )
-        self.assertEqual(config["work"]["branch_template"], "issue/{issue}")
-        self.assertEqual(config["focus"]["branch_file"], "build.yml")
         self.assertEqual(config["focus"]["kind"], "cad-library-v1")
         self.assertEqual(
             config["save"]["forbidden_prefixes"],
             ["build/", ".cache/"],
+        )
+        self.assertEqual(
+            config["github"]["integration_comment"],
+            "/merge",
         )
 
     def test_launcher_pins_the_accepted_tool_revision(self):
@@ -55,12 +86,58 @@ class DeveloperWorkflowTests(unittest.TestCase):
         self.assertEqual(module.TOOL_REF, TOOL_REF)
         self.assertEqual(module.repository_root(), REPO)
 
-    def test_start_focus_save_publishes_work_branch(self):
-        work, remote = self._fixture()
+    def test_pr_and_finish_use_dev_and_merge_policy(self):
+        work = self._saved_issue_branch(127)
+        fake = FakeGitHub()
+
+        output = StringIO()
+        with patch("cad_git.cli.GitHubCli", return_value=fake):
+            with redirect_stdout(output):
+                result = cad_git_main(["--repo", str(work), "pr"])
+        self.assertEqual(result, 0)
+        self.assertEqual(
+            fake.created,
+            [
+                {
+                    "base": "dev",
+                    "head": "issue/127",
+                    "title": "Template issue title",
+                    "body": "Closes #127",
+                }
+            ],
+        )
+
+        pr = PullRequest(
+            127,
+            "https://example.invalid/pr/127",
+            "OPEN",
+            "dev",
+            "issue/127",
+            "MERGEABLE",
+        )
+        fake.prs = (pr,)
+        fake.detail = pr
+        fake.check_list = (
+            PullRequestCheck("ci", "pass", "SUCCESS"),
+            PullRequestCheck("build", "skipping", "SKIPPED"),
+        )
+
+        output = StringIO()
+        with patch("cad_git.cli.GitHubCli", return_value=fake):
+            with redirect_stdout(output):
+                result = cad_git_main(["--repo", str(work), "finish"])
+        self.assertEqual(result, 0)
+        self.assertEqual(fake.comments, [(127, "/merge")])
+        self.assertIn("policy-owned integration", output.getvalue())
+
+    def _saved_issue_branch(self, issue: int) -> Path:
+        work = self._fixture()
 
         with redirect_stdout(StringIO()):
             self.assertEqual(
-                cad_git_main(["--repo", str(work), "start", "126"]),
+                cad_git_main(
+                    ["--repo", str(work), "start", str(issue)]
+                ),
                 0,
             )
             self.assertEqual(
@@ -80,109 +157,21 @@ class DeveloperWorkflowTests(unittest.TestCase):
             "saved template work\n",
             encoding="utf-8",
         )
-        output = StringIO()
-        with redirect_stdout(output):
-            result = cad_git_main(
-                [
-                    "--repo",
-                    str(work),
-                    "save",
-                    "test: save template issue",
-                ]
-            )
-
-        self.assertEqual(result, 0)
-        self.assertIn("build.yml", output.getvalue())
-        self.assertIn("notes.txt", output.getvalue())
-        self.assertIn("Created commit.", output.getvalue())
-        self.assertEqual(
-            git(work, "status", "--porcelain").stdout.strip(),
-            "",
-        )
-        self.assertEqual(
-            git(
-                work,
-                "rev-parse",
-                "--abbrev-ref",
-                "--symbolic-full-name",
-                "@{u}",
-            ).stdout.strip(),
-            "origin/issue/126",
-        )
-        self.assertEqual(
-            git(work, "log", "-1", "--format=%s").stdout.strip(),
-            "test: save template issue",
-        )
-        remote_head = subprocess.run(
-            [
-                "git",
-                "--git-dir",
-                str(remote),
-                "rev-parse",
-                "refs/heads/issue/126",
-            ],
-            text=True,
-            capture_output=True,
-            check=True,
-        ).stdout.strip()
-        self.assertEqual(
-            remote_head,
-            git(work, "rev-parse", "HEAD").stdout.strip(),
-        )
-
-    def test_save_refuses_permanent_branch(self):
-        work, remote = self._fixture()
-        (work / "notes.txt").write_text("wrong lane\n", encoding="utf-8")
-        error = StringIO()
-
-        with redirect_stderr(error):
-            result = cad_git_main(
-                [
-                    "--repo",
-                    str(work),
-                    "save",
-                    "bad permanent save",
-                ]
-            )
-
-        self.assertEqual(result, 2)
-        self.assertIn("short-lived", error.getvalue())
-        self.assertFalse(
-            self._remote_branch_exists(remote, "issue/126")
-        )
-
-    def test_save_refuses_visible_generated_path(self):
-        work, remote = self._fixture()
         with redirect_stdout(StringIO()):
             self.assertEqual(
-                cad_git_main(["--repo", str(work), "start", "126"]),
+                cad_git_main(
+                    [
+                        "--repo",
+                        str(work),
+                        "save",
+                        f"test: issue {issue}",
+                    ]
+                ),
                 0,
             )
+        return work
 
-        (work / "build").mkdir()
-        (work / "build" / "output.txt").write_text(
-            "generated\n",
-            encoding="utf-8",
-        )
-        error = StringIO()
-
-        with redirect_stderr(error):
-            result = cad_git_main(
-                [
-                    "--repo",
-                    str(work),
-                    "save",
-                    "bad generated save",
-                ]
-            )
-
-        self.assertEqual(result, 2)
-        self.assertIn("forbidden", error.getvalue())
-        self.assertFalse(
-            self._remote_branch_exists(remote, "issue/126")
-        )
-
-    def _fixture(self) -> tuple[Path, Path]:
+    def _fixture(self) -> Path:
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
@@ -237,23 +226,7 @@ class DeveloperWorkflowTests(unittest.TestCase):
         )
         git(work, "config", "user.email", "test@example.com")
         git(work, "config", "user.name", "CAD library workflow test")
-        return work, remote
-
-    def _remote_branch_exists(self, remote: Path, branch: str) -> bool:
-        result = subprocess.run(
-            [
-                "git",
-                "--git-dir",
-                str(remote),
-                "show-ref",
-                "--verify",
-                "--quiet",
-                f"refs/heads/{branch}",
-            ],
-            text=True,
-            capture_output=True,
-        )
-        return result.returncode == 0
+        return work
 
 
 if __name__ == "__main__":

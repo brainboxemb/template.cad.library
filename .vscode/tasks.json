@@ -5,10 +5,7 @@
       "label": "CAD Git: Status",
       "type": "process",
       "command": "python",
-      "args": [
-        "${workspaceFolder}/scripts/cad-git.py",
-        "status"
-      ],
+      "args": ["${workspaceFolder}/scripts/cad-git.py", "status"],
       "problemMatcher": []
     },
     {
@@ -38,11 +35,7 @@
       "label": "CAD Git: Focus library",
       "type": "process",
       "command": "python",
-      "args": [
-        "${workspaceFolder}/scripts/cad-git.py",
-        "focus",
-        "--library"
-      ],
+      "args": ["${workspaceFolder}/scripts/cad-git.py", "focus", "--library"],
       "problemMatcher": []
     },
     {
@@ -90,6 +83,20 @@
         "save",
         "${input:cadGitCommitMessage}"
       ],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Open/update PR",
+      "type": "process",
+      "command": "python",
+      "args": ["${workspaceFolder}/scripts/cad-git.py", "pr"],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Finish work",
+      "type": "process",
+      "command": "python",
+      "args": ["${workspaceFolder}/scripts/cad-git.py", "finish"],
       "problemMatcher": []
     }
   ],
