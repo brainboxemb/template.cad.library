@@ -15,7 +15,7 @@ from cad_git.github import GitHubIssue, PullRequest, PullRequestCheck
 
 
 REPO = Path(__file__).resolve().parents[3]
-TOOL_REF = "41ea53c5d03707c450a08f7fb4b1bdf785c7e195"
+TOOL_REF = "v0.1.0"
 
 
 def git(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -75,7 +75,7 @@ class DeveloperWorkflowTests(unittest.TestCase):
             "/merge",
         )
 
-    def test_launcher_pins_the_accepted_recovery_revision(self):
+    def test_launcher_pins_stable_tool_release(self):
         path = REPO / "scripts" / "cad-git.py"
         spec = spec_from_file_location("template_cad_git_launcher", path)
         self.assertIsNotNone(spec)

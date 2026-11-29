@@ -4,23 +4,12 @@ This file contains only unfinished work.
 
 ## Developer workflow checkpoint
 
-The local `cad-git` workflow is qualified on `dev`, but `main` and `dev`
-currently diverge.
+After the stable `tool.cad.git-project` `v0.1.0` pin is accepted on `dev`:
 
-Before a stable developer-workflow checkpoint:
-
-1. synchronize stable `main` history back into `dev` through the repository's
-   existing reviewed permanent-branch policy;
-2. verify `dev` is green after that synchronization;
-3. publish a stable `tool.cad.git-project` version and replace the temporary
-   SHA pin in this template;
-4. qualify that stable pin on `dev`;
-5. integrate `dev -> main` through the existing `/merge` policy;
-6. only after stable template `main` is green, adopt the workflow in
+1. integrate `dev -> main` through the repository-owned `/merge` policy;
+2. require green permanent `main` qualification;
+3. only then adopt the same stable developer-workflow pattern in
    `brainboxemb/lib.py.solidcraft.forge`.
-
-Do not bypass the `main -> dev` synchronization while the permanent branches
-are divergent.
 
 ## #106 — explicit API-probe runs and isolated publication
 
