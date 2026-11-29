@@ -1,6 +1,6 @@
 schema: 1
-branch: issue/131-stable-cad-git
-modules: [developer-workflow]
+branch: docs/119-plan-log-boundary
+modules: [ci]
 library: false
 models: []
 api_probes: []

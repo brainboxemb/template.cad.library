@@ -2,14 +2,16 @@
 
 This file contains only unfinished work.
 
-## Developer workflow checkpoint
+## #119 — plan/log document boundary
 
-After the stable `tool.cad.git-project` `v0.1.0` pin is accepted on `dev`:
+Define and qualify the shared documentation roles:
 
-1. integrate `dev -> main` through the repository-owned `/merge` policy;
-2. require green permanent `main` qualification;
-3. only then adopt the same stable developer-workflow pattern in
-   `brainboxemb/lib.py.solidcraft.forge`.
+- `docs/plan.md` owns only unfinished work and ordering;
+- `docs/log.md` is optional historical/evidence context;
+- `docs/handoff.md` remains only the repository entrypoint.
+
+After this contract is accepted and stabilized on `main`, Forge #610 may adopt
+the same boundary.
 
 ## #106 — explicit API-probe runs and isolated publication
 

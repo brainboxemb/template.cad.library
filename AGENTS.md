@@ -2,6 +2,13 @@
 
 Read `docs/plan.md`, `docs/design.md` and `docs/manual.md` before changing the repository.
 
+`docs/plan.md` is the only current-work/order document. Keep only unfinished
+work, active dependencies and decisions needed to choose the next work. Do not
+append completed issue/PR histories, old CI run ids, commit SHAs or release
+evidence to the plan. `docs/log.md` is optional historical/evidence context;
+it never owns current ordering. `docs/handoff.md` is only an entrypoint to the
+maintained documents and live repository state.
+
 Normal product work starts from `dev` on a temporary branch. Optional experimental work starts from permanent `exp` on a temporary branch; sync `dev -> exp` and integrate completed experiments through `exp -> dev`. Never promote `exp` directly to `main`. Set `build.yml.branch` to the actual branch and select the necessary library,
 modules and **physical model owners**. API probes are a separate explicit
 selection axis: keep `api_probes: []` unless the branch is deliberately
