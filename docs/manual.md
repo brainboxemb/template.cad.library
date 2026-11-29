@@ -19,6 +19,11 @@ Completed work should normally remain discoverable through GitHub issues, pull
 requests, tests and durable build evidence rather than being copied into the
 plan or handoff.
 
+When current governance needs to move retained evidence from `docs/plan.md`
+to `docs/log.md`, both files may be changed together in the narrow
+`docs/* -> main` governance route. That route still rejects all paths except
+`AGENTS.md`, `docs/plan.md`, `docs/log.md` and `docs/handoff.md`.
+
 ## Branches and selection
 
 Normal product branches are based on `dev`; squash them into `dev`. Promote `dev` to `main` with a merge commit only when an explicit product stabilization is intended. Release branches are different: create `release/vX.Y.Z` from stable `main`, merge that short-lived branch directly to `main`, publish from the resulting stable commit, then synchronize `main -> dev` with a merge commit. Do not rebase shared permanent branches. Permanent `workflow_dispatch` runs explicitly qualify the current checked-out permanent branch head; they do not trust an event SHA that may lag immediately after a merge. Durable publication still fails closed if that branch moves again during the run.

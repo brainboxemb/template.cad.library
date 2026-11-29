@@ -2,16 +2,14 @@
 
 This file contains only unfinished work.
 
-## #119 — plan/log document boundary
+## #134 — allow plan/log governance updates on main
 
-Define and qualify the shared documentation roles:
+Add `docs/log.md` to the narrow main-owned governance allowlist so a reviewed
+governance change can remove completed evidence from `docs/plan.md` and retain
+selected history in `docs/log.md` without a product promotion.
 
-- `docs/plan.md` owns only unfinished work and ordering;
-- `docs/log.md` is optional historical/evidence context;
-- `docs/handoff.md` remains only the repository entrypoint.
-
-After this contract is accepted and stabilized on `main`, Forge #610 may adopt
-the same boundary.
+After this is qualified on `dev` and stabilized on `main`, Forge #610 may
+adopt the shared plan/log boundary.
 
 ## #106 — explicit API-probe runs and isolated publication
 
