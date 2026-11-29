@@ -21,6 +21,65 @@
         "${input:cadGitIssue}"
       ],
       "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Focus module",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "focus",
+        "--module",
+        "${input:cadGitModule}"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Focus library",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "focus",
+        "--library"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Focus library test",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "focus",
+        "--library-test",
+        "${input:cadGitLibraryTest}"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Focus model",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "focus",
+        "--model",
+        "${input:cadGitModel}"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Focus API probe",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "focus",
+        "--api-probe",
+        "${input:cadGitApiProbe}"
+      ],
+      "problemMatcher": []
     }
   ],
   "inputs": [
@@ -28,6 +87,26 @@
       "id": "cadGitIssue",
       "type": "promptString",
       "description": "GitHub issue number"
+    },
+    {
+      "id": "cadGitModule",
+      "type": "promptString",
+      "description": "Module id"
+    },
+    {
+      "id": "cadGitLibraryTest",
+      "type": "promptString",
+      "description": "Path below cadlib/tests"
+    },
+    {
+      "id": "cadGitModel",
+      "type": "promptString",
+      "description": "Model owner id"
+    },
+    {
+      "id": "cadGitApiProbe",
+      "type": "promptString",
+      "description": "API probe id"
     }
   ]
 }

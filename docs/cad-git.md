@@ -44,7 +44,7 @@ CAD Git: Start issue
 
 and enter the GitHub issue number.
 
-The current tool slice:
+The tool:
 
 - reads `cad-git.toml`;
 - uses `dev` as the normal base;
@@ -54,16 +54,62 @@ The current tool slice:
 - refuses dirty or already short-lived starting states;
 - reports stale `build.yml` focus instead of activating it.
 
-It does **not** yet edit `build.yml`, commit/push work, create a PR or request
-`/merge`. Those are later command slices with separate safety contracts.
+## Set focused build selection
+
+After starting the work branch, use one of:
+
+```text
+CAD Git: Focus module
+CAD Git: Focus library
+CAD Git: Focus library test
+CAD Git: Focus model
+CAD Git: Focus API probe
+```
+
+The CLI equivalents are, for example:
+
+```powershell
+python scripts/cad-git.py focus --module developer-workflow
+python scripts/cad-git.py focus --library-test test_import.py
+python scripts/cad-git.py focus --model simple-box
+```
+
+For multiple selection axes, use the terminal/Codex and combine flags in one
+command.
+
+The `cad-library-v1` adapter writes the complete known `build.yml` schema.
+It validates selected module/model/API-probe ids and library-test paths against
+the repository. A selected library test automatically enables the library.
+
+It refuses:
+
+- `main`, `dev` and `exp`;
+- an empty selection;
+- unknown selected owners/test paths;
+- replacing a `build.yml` that already has local changes.
+
+This avoids accidentally activating stale selections by editing only the old
+`branch:` marker.
+
+## What is not automated yet
+
+The tool does **not** yet:
+
+- commit/push work;
+- open/update a pull request;
+- request `/merge`;
+- recover common Git mistakes.
+
+Those are later command slices with separate safety contracts.
 
 ## Codex entrypoint
 
 A normal request can be short:
 
-> Work on issue #124. Read AGENTS.md and the repository plan/design/manual.
-> Run the CAD Git status task first and use the CAD Git start task if a new
-> issue branch is required. Do not choose a merge method yourself.
+> Work on issue #125. Read AGENTS.md and the repository plan/design/manual.
+> Run CAD Git: Status first. Use CAD Git: Start issue when a new work branch is
+> required, then set the smallest correct focus selection. Do not choose a merge
+> method yourself.
 
 The repository remains the context source; a long copied chat transcript is not
 required.
@@ -73,14 +119,12 @@ required.
 This repository proves the library-class integration before Forge consumes it:
 
 - pinned local tool bootstrap;
-- `cad-git.toml` branch policy;
+- `cad-git.toml` branch/focus policy;
 - VS Code task surface;
 - `main/dev/exp` behavior;
-- stale `build.yml` handling;
+- safe complete `build.yml` focus replacement;
 - real temporary-Git integration tests.
 
-Only after this integration is accepted should the same pattern be adopted in
-`lib.py.solidcraft.forge`.
-
-Mutating focused selection is intentionally deferred until
-`tool.cad.git-project` has an explicit, tested `focus` contract.
+The complete workflow remains on template `dev` while additional command
+slices are proven. Only after the local workflow is sufficiently complete is it
+promoted once to stable template `main` and then adopted in Forge.

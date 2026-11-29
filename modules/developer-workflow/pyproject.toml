@@ -7,7 +7,7 @@ name = "cad-library-developer-workflow"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-  "cad-git-project @ git+https://github.com/brainboxemb/tool.cad.git-project.git@519434635906647e8ba42c7e296af2c82d258184",
+  "cad-git-project @ git+https://github.com/brainboxemb/tool.cad.git-project.git@86318e6b6e4c04371ca530557a9030cc19f0d37f",
 ]
 
 [tool.setuptools.packages.find]
