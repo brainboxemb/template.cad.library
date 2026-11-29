@@ -8,9 +8,9 @@
     ],
     "selected": []
   },
-  "full": false,
-  "library": false,
-  "library_tests": [],
+  "full": true,
+  "library": true,
+  "library_tests": "all",
   "models": [
     {
       "id": "simple-box",
@@ -28,13 +28,15 @@
       ]
     }
   ],
-  "qualification_pr": 129,
+  "qualification_pr": 130,
   "qualification_reused": true,
-  "qualification_run_id": 46263323101,
-  "qualified_head_sha": "e9a14abb0dd5df89076e81dcb9b837ea725d78e9",
-  "qualified_source_sha": "326112e7860837bc15f6bb19faae23b511f4c481",
+  "qualification_run_id": 46263427677,
+  "qualified_head_sha": "4f5e7451a07607691fb6b54230b5569ff29b053b",
+  "qualified_source_sha": "55bc0c9908035142698cb21a7e1c628c6c2885c5",
   "release_only": false,
   "schema": 2,
-  "selected": [],
-  "source_sha": "891ba5fe56e10aeb3d7659b0f7ff6153ea5b3d78"
+  "selected": [
+    "simple-box"
+  ],
+  "source_sha": "4b5f1d60c25956c6cfe9669e33378cb72f241f92"
 }
