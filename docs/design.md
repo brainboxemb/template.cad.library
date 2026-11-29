@@ -11,6 +11,11 @@ cadlib/
   src/<consumer package>/
   tests/
 
+api-probes/
+  <probe-id>/
+    probe.yml
+    <engine>/...
+
 models/
   ci.yml
   <model-id>/
@@ -35,7 +40,92 @@ modules/
 
 `cadlib/` is a repository role, not an import name. A Forge consumer can therefore expose `scpf` unchanged.
 
-A **model directory is the selection and publication owner**. Engine implementations are local implementations of that owner, never sibling owners.
+A **model directory is the selection and publication owner** for physical CAD.
+Engine implementations are local implementations of that owner, never sibling
+owners.
+
+API design experiments use the separate top-level `api-probes/` root. A probe
+is not a physical model owner, has no `model.yml`, and is never projected into
+Examples or Verification. `api-probes/<id>/probe.yml` declares one builder and
+one source.
+
+Root `ci.yml` owns the permanent repository capability/root declaration.
+Root `build.yml.api_probes` is only the branch-local override used while an
+API change is actively being developed. Existing `main`, `dev` or `exp`
+may also be probed explicitly through the dedicated API Probe workflow without
+changing `build.yml`.
+
+Root `ci.yml.qualification` also owns repository-wide CI cost policy. A
+configured docs-only PR is classified from the complete base→head Git delta,
+before branch-local `build.yml` is considered, and runs only the declared
+lightweight modules with no library/model/probe qualification. Permanent-lane
+promotion and release rules take precedence and cannot be weakened by this
+classification.
+
+Configured permanent lanes may reuse the `cad-qualification` artifact from the
+merged PR instead of executing the same CAD graph twice. Before merge, policy
+binds the exact green PR-specific CI run id and reviewed PR head SHA into the
+permanent workflow dispatch. The artifact itself names GitHub's synthetic PR
+merge commit as its `source_sha`; that commit must have exactly the reviewed
+`[base, head]` parents and its Git tree must exactly equal the permanent merge
+commit tree. This proves that the heavy PR qualification already ran against the
+reviewed head combined with the actual base.
+
+The durable plan is then rebound to the permanent source SHA while retaining
+`qualified_source_sha` for the synthetic PR merge commit,
+`qualified_head_sha` for the reviewed branch head, plus PR number and CI run
+id. Missing, ambiguous, stale, expired or non-identical evidence falls back to
+normal permanent qualification. The policy is opt-in per permanent branch;
+stable `main` is not special-cased into reuse.
+
+Pages remains a separate asynchronous publication consumer of durable build
+evidence. CAD qualification completion does not depend on Pages deployment.
+
+## API probes
+
+API probes are temporary executable evidence for library/API design work. They
+reuse normal builder capabilities but deliberately do not inherit model
+presentation, multi-engine implementation sets, verification stages or model
+dependency semantics.
+
+The minimal owner contract is:
+
+```yaml
+schema: 1
+id: smoke
+builder: builder-pythonscad
+source: pythonscad/probe.py
+```
+
+A probe may declare `needs: [cadlib, <module-id>]` when its source imports the
+consumer library or another internal module. Builder-declared module dependencies
+are included automatically.
+
+Selection is explicit:
+
+```yaml
+api_probes: [smoke]
+```
+
+Omitting `api_probes` or setting it to `[]` runs no probes. `all` is
+available only as an explicit branch-local request. Full permanent
+`main`/`dev`/`exp` qualification still selects zero probes.
+
+Two execution paths reuse the same discovery and runtime implementation:
+
+1. branch-local development: `build.yml.api_probes` selects probes inside
+   ordinary PR qualification;
+2. explicit investigation: `.github/workflows/api-probe.yml` selects one or
+   more probes against a requested source ref.
+
+Probe-only execution writes candidate evidence below
+`build/api-probe-qualification/api-probes/<id>/`. For permanent source refs,
+the dedicated probe publisher updates only the selected owners below
+`build/<scope>/api-probes/<id>/`. Existing unselected probe evidence and all
+`models/` output are preserved. Ordinary model/library publication likewise
+preserves existing API-probe evidence when no probes were selected.
+
+Pages ignores the API-probe root.
 
 ## Model metadata and purpose
 
@@ -87,6 +177,30 @@ preview:
 The owner is selected once; CI expands declared implementations and applicable verification stages. `primary` determines canonical owner-level artifacts. Each implementation retains its own build, stage and preview evidence.
 
 The legacy single `verification:` mapping remains supported and maps to one STL verification stage.
+
+## Targeted library source tests
+
+The independent `cadlib/` owner normally runs its complete host-side Python
+suite. A temporary development branch may narrow that suite with
+`build.yml.library_tests` to one or more files/directories relative to
+`cadlib/tests/`.
+
+This is a test-development selector, not a second ownership model. Omitted
+`library_tests` or `library_tests: all` retains full library coverage.
+Selectors are validated to stay inside the library test root and must exist.
+
+Library source tests execute directly with the normal host Python interpreter
+and `cadlib/src` on `PYTHONPATH`. They do not select a CAD runtime. When the
+same branch also has `models: []` and `api_probes: []`, runtime batching is
+empty and no SolidCraft/reference/Mitcad container is started. Permanent/full
+qualification always uses the complete library suite.
+
+Tree-identical PR qualification reuse treats targeted library-test evidence as
+development-only evidence. A candidate with `library: true` and a targeted
+`library_tests` list is not reusable for a permanent lane; the permanent run
+falls back to its normal selection/execution path. Full `library_tests: all`
+evidence and legacy pre-selector schema-2 evidence remain eligible under the
+existing reuse checks.
 
 ## Model-local source contracts
 
@@ -323,12 +437,14 @@ single-parent and may change only `CHANGELOG.md` and the `project.version`
 value in `cadlib/pyproject.toml`. Any other path requires a new normal full stable
 qualification instead of baseline reuse.
 
-`.github/workflows/release.yml` checks out the exact requested source with
-history, performs that repository/template-owned evidence check, and then
-delegates tag/GitHub Release publication to released `tool.py.lib.ci`.
-Consumer-specific package/release-note rules remain in `cadlib/release.py`.
+`.github/workflows/release.yml` uses only repository-local `modules/release`
+code for strict request parsing, durable-evidence validation, stable-head
+validation, annotated tag creation and GitHub Release publication. It does not
+checkout another Brainbox repository and does not call a reusable publication
+workflow. Consumer-specific package/release-note rules remain in
+`cadlib/release.py`.
 
-The shared publisher still requires the requested SHA to equal `main` HEAD.
+The local publisher requires the requested SHA to equal `main` HEAD.
 The release tag therefore always names a stable commit even when its CAD
 product evidence comes from an unchanged earlier full stable baseline.
 

@@ -1,0 +1,159 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "CAD Git: Status",
+      "type": "process",
+      "command": "python",
+      "args": ["${workspaceFolder}/scripts/cad-git.py", "status"],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Start issue",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "start",
+        "${input:cadGitIssue}"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Focus module",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "focus",
+        "--module",
+        "${input:cadGitModule}"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Focus library",
+      "type": "process",
+      "command": "python",
+      "args": ["${workspaceFolder}/scripts/cad-git.py", "focus", "--library"],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Focus library test",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "focus",
+        "--library-test",
+        "${input:cadGitLibraryTest}"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Focus model",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "focus",
+        "--model",
+        "${input:cadGitModel}"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Focus API probe",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "focus",
+        "--api-probe",
+        "${input:cadGitApiProbe}"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Save work",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "save",
+        "${input:cadGitCommitMessage}"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Open/update PR",
+      "type": "process",
+      "command": "python",
+      "args": ["${workspaceFolder}/scripts/cad-git.py", "pr"],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Finish work",
+      "type": "process",
+      "command": "python",
+      "args": ["${workspaceFolder}/scripts/cad-git.py", "finish"],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Recover sync",
+      "type": "process",
+      "command": "python",
+      "args": ["${workspaceFolder}/scripts/cad-git.py", "recover"],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Recover work to issue",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "recover",
+        "--issue",
+        "${input:cadGitRecoverIssue}"
+      ],
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "cadGitIssue",
+      "type": "promptString",
+      "description": "GitHub issue number"
+    },
+    {
+      "id": "cadGitModule",
+      "type": "promptString",
+      "description": "Module id"
+    },
+    {
+      "id": "cadGitLibraryTest",
+      "type": "promptString",
+      "description": "Path below cadlib/tests"
+    },
+    {
+      "id": "cadGitModel",
+      "type": "promptString",
+      "description": "Model owner id"
+    },
+    {
+      "id": "cadGitApiProbe",
+      "type": "promptString",
+      "description": "API probe id"
+    },
+    {
+      "id": "cadGitCommitMessage",
+      "type": "promptString",
+      "description": "Commit message"
+    },
+    {
+      "id": "cadGitRecoverIssue",
+      "type": "promptString",
+      "description": "Issue number for accidental permanent-branch work"
+    }
+  ]
+}

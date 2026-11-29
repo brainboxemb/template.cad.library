@@ -12,10 +12,61 @@ branch: issue/25-multi-stage-verification
 modules: [ci, verification]
 library: false
 models: [simple-box]
+api_probes: []
 tasks: [test]
 ```
 
-Use `modules: all` or `models: all` for full selection. Product-changing `main` commits and `dev -> main` promotions run full. A validated release-metadata-only `main` commit runs only the library + release capability and preserves the previous full stable CAD evidence. This classification is identical whether the permanent stable run arrived as a normal `push` or as the merge-policy `workflow_dispatch`; the source commit itself must still be a single-parent metadata-only delta. Permanent `dev` and `exp` runs select changes since the last successful integration run; missing history falls back to full.
+Use `modules: all` or `models: all` for full selection. API probes are
+different: they are off by default, including full permanent builds. Select
+them only while developing the API with `api_probes: [<id>]` (or explicitly
+`api_probes: all`). Product-changing `main` commits and `dev -> main` promotions run full. A validated release-metadata-only `main` commit runs only the library + release capability and preserves the previous full stable CAD evidence. This classification is identical whether the permanent stable run arrived as a normal `push` or as the merge-policy `workflow_dispatch`; the source commit itself must still be a single-parent metadata-only delta. Permanent `dev` and `exp` runs select changes since the last successful integration run; missing history falls back to full.
+
+### Qualification policy
+
+Repository-wide cost policy belongs in root `ci.yml`, not in individual
+feature branches. The template baseline uses:
+
+```yaml
+qualification:
+  pull_requests:
+    docs_only:
+      prefixes:
+        - docs/
+      modules:
+        - ci
+  permanent:
+    reuse_pr_qualification:
+      branches:
+        - dev
+        - exp
+```
+
+A PR is docs-only only when **every** changed path in the complete base→head
+delta is below one of the configured prefixes. It then ignores branch-local
+`build.yml`, runs only the configured lightweight modules, and selects no
+library, model owners or API probes. A mixed docs/source PR follows normal
+selection. Permanent-lane promotion and release PR rules are evaluated first
+and remain stronger.
+
+When `/merge` integrates a normal temporary PR into a configured permanent
+lane, merge policy passes the exact reviewed PR head SHA and exact green
+PR-specific CI run id into the permanent workflow dispatch. The uploaded
+qualification artifact names GitHub's synthetic PR merge commit as its original
+`source_sha`; that commit must have the reviewed base/head as its two parents,
+and its Git tree must exactly equal the new permanent commit tree.
+
+On success the durable build-plan records the permanent `source_sha`, the
+synthetic `qualified_source_sha`, the reviewed `qualified_head_sha`, PR number
+and CI run id. If the binding is absent, any identity check fails, or the
+artifact is missing/expired, the workflow simply executes ordinary CAD-CI.
+
+Do not enable reuse for `main` merely to make releases faster. Stable
+qualification keeps its existing full/release-only rules unless a separately
+reviewed policy changes them.
+
+Pages is dispatched after durable publication and is intentionally
+asynchronous. Do not block compiler/IR issue completion on Pages deployment
+unless the work itself changes the public site contract.
 
 ### Merge execution
 
@@ -89,7 +140,86 @@ If the original PR becomes normally mergeable, use `/merge` instead.
 
 `cadlib/` is independent of model owners and internal modules. Selecting the library runs its source tests and builds one qualification wheel. This is not a release.
 
+A temporary branch may narrow the library's host-side Python tests with
+`library_tests` in root `build.yml`:
+
+```yaml
+library: true
+library_tests:
+  - frontend
+  - ir
+models: []
+api_probes: []
+```
+
+Selectors are relative to `cadlib/tests/` and may name test directories or
+individual test files. They must exist and may not escape that test root.
+Omitting `library_tests`, or using `library_tests: all`, runs the complete
+library test suite.
+
+This selector is intended for fast test-driven work. Library tests run directly
+with host Python and `cadlib/src` on `PYTHONPATH`. With no selected models or
+API probes, CAD runtime batching is empty, so no reference/SolidCraft/Mitcad
+container is started. Full/permanent qualification still runs all library tests.
+
+A targeted library-test PR is intentionally **not** reusable as permanent
+qualification evidence. If tree-identical PR reuse sees a targeted
+`library_tests` list, it falls back to the normal permanent qualification
+path. Full `library_tests: all` evidence remains reusable under the existing
+identity checks.
+
 A model can declare `needs: [cadlib]`; library changes then select that model and its downstream dependents.
+
+## API probes
+
+`api-probes/<id>/` is a separate owner type for temporary executable API/design
+experiments. It is not a physical CAD model and is never a Pages catalogue
+owner.
+
+Each probe has one `probe.yml`:
+
+```yaml
+schema: 1
+id: smoke
+builder: builder-pythonscad
+source: pythonscad/probe.py
+```
+
+Optional `needs` may name `cadlib` or internal module ids. The selected
+builder remains responsible for turning the source into its normal CAD
+artifacts.
+
+Probes have no per-owner `process` flag. Root `ci.yml` permanently declares
+the `api-probes/` root. Root `build.yml` is only the temporary branch-local
+activation override used while developing an API:
+
+```yaml
+api_probes: [smoke]
+```
+
+Absent or empty means no branch-local probes. Full `main`, `dev` and
+`exp` selection also keeps probes off.
+
+To run an existing probe explicitly against an existing source, use the
+`API Probe` workflow. Supply:
+
+```text
+source_ref: dev
+probes: configuration-toggle
+```
+
+`probes` accepts a comma-separated list or `all`. The workflow checks out the
+requested source, runs the same probe discovery/runtime path as branch-local CI,
+and always uploads candidate evidence. When `source_ref` is `main`, `dev` or
+`exp`, successful evidence is also published below
+`build/<scope>/api-probes/<id>/`.
+
+Probe publication is owner-incremental: selected probes are replaced, unselected
+probe evidence is preserved, and `models/` is untouched. Ordinary model builds
+also preserve API-probe evidence. Removal/reconciliation of stale probes is a
+separate explicit concern rather than a side effect of unrelated builds.
+
+Pages ignores API probe evidence.
 
 ## Model owners
 
@@ -265,14 +395,16 @@ Publication is requested on a normal issue with:
 /release vX.Y.Z <exact-40-character-main-sha>
 ```
 
-The shared publisher still requires that SHA to equal current `main` HEAD and
-creates/verifies the annotated tag plus GitHub Release. After publication,
+The repository-local release module requires that SHA to equal current `main`
+HEAD and creates/verifies the annotated tag plus GitHub Release. The release
+workflow must not checkout another Brainbox repository or call an external
+reusable release workflow. After publication,
 synchronize `main -> dev` through `/merge` so version/changelog metadata
 returns to development. Do not rebase the shared `dev` branch.
 
 Update planning/status documentation on `dev` after the release; do not add
 `docs/plan.md` to the stable release-metadata commit.
 
-Pages is not consulted and is not release evidence. The release adapter must
-not reimplement tag creation, GitHub Release creation, stable-head checks or
-idempotent publication.
+Pages is not consulted and is not release evidence. `modules/release` owns tag
+creation, GitHub Release creation, stable-head checks and idempotent publication
+for every repository derived from this template.

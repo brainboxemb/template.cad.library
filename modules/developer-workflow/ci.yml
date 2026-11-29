@@ -1,0 +1,8 @@
+schema: 1
+id: developer-workflow
+kind: python
+watch:
+  - cad-git.toml
+  - scripts/cad-git.py
+  - .vscode/tasks.json
+  - docs/cad-git.md

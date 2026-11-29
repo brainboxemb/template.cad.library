@@ -23,7 +23,8 @@ from .history import (
 from .items import discover_modules, select
 from .library import library_owner, build_wheel
 from .models import discover_models, select_models
-from .runner import execute, execute_model_tests
+from .probes import discover_api_probes, select_api_probes
+from .runner import execute, execute_library_tests, execute_model_tests
 from .selection import changed_selection
 
 
@@ -35,11 +36,16 @@ RELEASE_METADATA_PATHS = frozenset({
 
 
 def _is_full(plan):
-    return plan.modules is None and plan.models is None and plan.library
+    return (
+        plan.modules is None
+        and plan.models is None
+        and plan.library
+        and plan.library_tests is None
+    )
 
 
 def _release_plan(branch):
-    return BuildSelection(branch, ("release",), (), library=True)
+    return BuildSelection(branch, ("release",), (), (), library=True)
 
 
 def _source_target():
@@ -59,6 +65,34 @@ def _validated_release_paths(paths):
             "release branch changes non-release path(s): " + ", ".join(unexpected)
         )
     return tuple(paths)
+
+
+def _path_below_prefix(path, prefix):
+    normalized = prefix.rstrip("/")
+    return path == normalized or path.startswith(normalized + "/")
+
+
+def _docs_only_plan(repo, project, branch, base):
+    if not project.docs_only_prefixes:
+        return None
+    paths = changed_paths_from_base(repo, base, "HEAD")
+    if not paths or not all(
+        any(_path_below_prefix(path, prefix) for prefix in project.docs_only_prefixes)
+        for path in paths
+    ):
+        return None
+    return (
+        BuildSelection(
+            branch,
+            project.docs_only_modules,
+            (),
+            (),
+            library=False,
+        ),
+        paths,
+        False,
+        False,
+    )
 
 
 def selection(repo, project, branch, modules):
@@ -81,6 +115,11 @@ def selection(repo, project, branch, modules):
             changed_paths_from_base(repo, base, "HEAD")
         )
         return _release_plan(branch), None, False, True
+
+    if event == "pull_request":
+        docs_only = _docs_only_plan(repo, project, branch, base)
+        if docs_only is not None:
+            return docs_only
 
     if branch == project.stable_branch:
         if event in {"push", "workflow_dispatch"}:
@@ -135,15 +174,27 @@ def qualification_plan(
     full,
     library,
     release_only=False,
+    probes=(),
+    selected_probes=(),
+    library_tests=None,
 ):
     return {
         "schema": 2,
         "source_sha": source_sha,
         "library": bool(library),
+        "library_tests": (
+            "all"
+            if library and library_tests is None
+            else list(library_tests or ())
+        ),
         "active": [model.id for model in models],
         "selected": [model.id for model in selected],
         "full": bool(full),
         "release_only": bool(release_only),
+        "api_probes": {
+            "available": [probe.id for probe in probes],
+            "selected": [probe.id for probe in selected_probes],
+        },
         "models": [
             {
                 "id": model.id,
@@ -168,7 +219,14 @@ def main():
 
     library = library_owner(repo)
     print("Selected library:", plan.library, flush=True)
-    execute((*chosen, library) if plan.library else chosen)
+    execute(chosen)
+    if plan.library:
+        print(
+            "Selected library tests:",
+            "all" if plan.library_tests is None else ", ".join(plan.library_tests),
+            flush=True,
+        )
+        execute_library_tests(library, plan.library_tests)
 
     models = discover_models(repo, project, modules)
     if full:
@@ -190,6 +248,14 @@ def main():
         dependencies_installed=plan.library,
     )
 
+    probes = discover_api_probes(repo, project, modules)
+    selected_probes = select_api_probes(probes, plan.api_probes)
+    print(
+        "Selected API probes:",
+        ", ".join(probe.id for probe in selected_probes),
+        flush=True,
+    )
+
     output = repo / project.output_root / "qualification"
     output.mkdir(parents=True, exist_ok=True)
     if plan.library:
@@ -205,12 +271,22 @@ def main():
         full=full,
         library=plan.library,
         release_only=release_only,
+        probes=probes,
+        selected_probes=selected_probes,
+        library_tests=plan.library_tests,
     )
     (output / "build-plan.json").write_text(
         json.dumps(build_plan, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
-    run_batches(repo, project, modules, selected, output)
+    run_batches(
+        repo,
+        project,
+        modules,
+        selected,
+        output,
+        probes=selected_probes,
+    )
 
 
 if __name__ == "__main__":
