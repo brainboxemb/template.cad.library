@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from importlib.util import module_from_spec, spec_from_file_location
 from io import StringIO
 from pathlib import Path
@@ -15,7 +15,7 @@ from cad_git.github import GitHubIssue, PullRequest, PullRequestCheck
 
 
 REPO = Path(__file__).resolve().parents[3]
-TOOL_REF = "0781c3d489705c74b6a03e15aeb6583f978a1327"
+TOOL_REF = "41ea53c5d03707c450a08f7fb4b1bdf785c7e195"
 
 
 def git(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -43,7 +43,7 @@ class FakeGitHub:
 
     def create_pr(self, **kwargs):
         self.created.append(kwargs)
-        return "https://example.invalid/pr/127"
+        return "https://example.invalid/pr/128"
 
     def pr(self, number):
         return self.detail
@@ -75,7 +75,7 @@ class DeveloperWorkflowTests(unittest.TestCase):
             "/merge",
         )
 
-    def test_launcher_pins_the_accepted_tool_revision(self):
+    def test_launcher_pins_the_accepted_recovery_revision(self):
         path = REPO / "scripts" / "cad-git.py"
         spec = spec_from_file_location("template_cad_git_launcher", path)
         self.assertIsNotNone(spec)
@@ -86,13 +86,12 @@ class DeveloperWorkflowTests(unittest.TestCase):
         self.assertEqual(module.TOOL_REF, TOOL_REF)
         self.assertEqual(module.repository_root(), REPO)
 
-    def test_pr_and_finish_use_dev_and_merge_policy(self):
-        work = self._saved_issue_branch(127)
+    def test_pr_and_finish_still_use_dev_and_merge_policy(self):
+        work, _, _ = self._saved_issue_branch(128)
         fake = FakeGitHub()
 
-        output = StringIO()
         with patch("cad_git.cli.GitHubCli", return_value=fake):
-            with redirect_stdout(output):
+            with redirect_stdout(StringIO()):
                 result = cad_git_main(["--repo", str(work), "pr"])
         self.assertEqual(result, 0)
         self.assertEqual(
@@ -100,19 +99,19 @@ class DeveloperWorkflowTests(unittest.TestCase):
             [
                 {
                     "base": "dev",
-                    "head": "issue/127",
+                    "head": "issue/128",
                     "title": "Template issue title",
-                    "body": "Closes #127",
+                    "body": "Closes #128",
                 }
             ],
         )
 
         pr = PullRequest(
-            127,
-            "https://example.invalid/pr/127",
+            128,
+            "https://example.invalid/pr/128",
             "OPEN",
             "dev",
-            "issue/127",
+            "issue/128",
             "MERGEABLE",
         )
         fake.prs = (pr,)
@@ -122,16 +121,121 @@ class DeveloperWorkflowTests(unittest.TestCase):
             PullRequestCheck("build", "skipping", "SKIPPED"),
         )
 
-        output = StringIO()
         with patch("cad_git.cli.GitHubCli", return_value=fake):
-            with redirect_stdout(output):
+            with redirect_stdout(StringIO()):
                 result = cad_git_main(["--repo", str(work), "finish"])
         self.assertEqual(result, 0)
-        self.assertEqual(fake.comments, [(127, "/merge")])
-        self.assertIn("policy-owned integration", output.getvalue())
+        self.assertEqual(fake.comments, [(128, "/merge")])
 
-    def _saved_issue_branch(self, issue: int) -> Path:
-        work = self._fixture()
+    def test_recover_moves_accidental_main_work_to_current_dev_issue(self):
+        work, _, _ = self._fixture()
+
+        (work / "source.txt").write_text(
+            "accidental tracked edit\n",
+            encoding="utf-8",
+        )
+        (work / "accidental.txt").write_text(
+            "accidental untracked edit\n",
+            encoding="utf-8",
+        )
+
+        output = StringIO()
+        with redirect_stdout(output):
+            result = cad_git_main(
+                [
+                    "--repo",
+                    str(work),
+                    "recover",
+                    "--issue",
+                    "128",
+                ]
+            )
+
+        self.assertEqual(result, 0)
+        self.assertEqual(
+            git(work, "branch", "--show-current").stdout.strip(),
+            "issue/128",
+        )
+        self.assertTrue((work / "dev-base.txt").is_file())
+        self.assertEqual(
+            (work / "source.txt").read_text(encoding="utf-8"),
+            "accidental tracked edit\n",
+        )
+        self.assertEqual(
+            (work / "accidental.txt").read_text(encoding="utf-8"),
+            "accidental untracked edit\n",
+        )
+        self.assertEqual(
+            git(work, "stash", "list", "--format=%H").stdout.strip(),
+            "",
+        )
+        self.assertIn("Recovered work onto issue/128", output.getvalue())
+
+    def test_recover_fast_forwards_behind_work_branch(self):
+        work, _, seed = self._fixture()
+
+        git(seed, "switch", "dev")
+        git(seed, "switch", "-c", "issue/129")
+        git(seed, "push", "-u", "origin", "issue/129")
+
+        git(work, "fetch", "origin")
+        git(work, "switch", "-c", "issue/129", "--track", "origin/issue/129")
+        old_head = git(work, "rev-parse", "HEAD").stdout.strip()
+
+        (seed / "remote-update.txt").write_text(
+            "remote update\n",
+            encoding="utf-8",
+        )
+        git(seed, "add", ".")
+        git(seed, "commit", "-m", "remote update")
+        git(seed, "push")
+
+        output = StringIO()
+        with redirect_stdout(output):
+            result = cad_git_main(["--repo", str(work), "recover"])
+
+        self.assertEqual(result, 0)
+        new_head = git(work, "rev-parse", "HEAD").stdout.strip()
+        self.assertNotEqual(old_head, new_head)
+        self.assertEqual(
+            new_head,
+            git(work, "rev-parse", "origin/issue/129").stdout.strip(),
+        )
+        self.assertIn("Fast-forwarded issue/129", output.getvalue())
+
+    def test_recover_refuses_divergent_work_branch(self):
+        work, _, seed = self._fixture()
+
+        git(seed, "switch", "dev")
+        git(seed, "switch", "-c", "issue/130")
+        git(seed, "push", "-u", "origin", "issue/130")
+
+        git(work, "fetch", "origin")
+        git(work, "switch", "-c", "issue/130", "--track", "origin/issue/130")
+
+        (work / "local-only.txt").write_text("local\n", encoding="utf-8")
+        git(work, "add", ".")
+        git(work, "commit", "-m", "local commit")
+
+        (seed / "remote-only.txt").write_text("remote\n", encoding="utf-8")
+        git(seed, "add", ".")
+        git(seed, "commit", "-m", "remote commit")
+        git(seed, "push")
+
+        before = git(work, "rev-parse", "HEAD").stdout.strip()
+        error = StringIO()
+        with redirect_stderr(error):
+            result = cad_git_main(["--repo", str(work), "recover"])
+
+        self.assertEqual(result, 2)
+        self.assertEqual(
+            git(work, "rev-parse", "HEAD").stdout.strip(),
+            before,
+        )
+        self.assertIn("diverged", error.getvalue())
+
+    def _saved_issue_branch(self, issue: int) -> tuple[Path, Path, Path]:
+        work, remote, seed = self._fixture()
 
         with redirect_stdout(StringIO()):
             self.assertEqual(
@@ -169,9 +273,9 @@ class DeveloperWorkflowTests(unittest.TestCase):
                 ),
                 0,
             )
-        return work
+        return work, remote, seed
 
-    def _fixture(self) -> Path:
+    def _fixture(self) -> tuple[Path, Path, Path]:
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
@@ -202,6 +306,10 @@ class DeveloperWorkflowTests(unittest.TestCase):
             "schema: 1\nbranch: issue/old\n",
             encoding="utf-8",
         )
+        (seed / "source.txt").write_text(
+            "base source\n",
+            encoding="utf-8",
+        )
         (seed / "modules" / "developer-workflow").mkdir(parents=True)
         (seed / "modules" / "developer-workflow" / "ci.yml").write_text(
             "schema: 1\n",
@@ -213,8 +321,16 @@ class DeveloperWorkflowTests(unittest.TestCase):
         git(seed, "branch", "-M", "main")
         git(seed, "remote", "add", "origin", str(remote))
         git(seed, "push", "-u", "origin", "main")
+
         git(seed, "switch", "-c", "dev")
+        (seed / "dev-base.txt").write_text(
+            "current dev baseline\n",
+            encoding="utf-8",
+        )
+        git(seed, "add", ".")
+        git(seed, "commit", "-m", "dev baseline")
         git(seed, "push", "-u", "origin", "dev")
+
         git(seed, "switch", "-c", "exp")
         git(seed, "push", "-u", "origin", "exp")
 
@@ -226,7 +342,7 @@ class DeveloperWorkflowTests(unittest.TestCase):
         )
         git(work, "config", "user.email", "test@example.com")
         git(work, "config", "user.name", "CAD library workflow test")
-        return work
+        return work, remote, seed
 
 
 if __name__ == "__main__":

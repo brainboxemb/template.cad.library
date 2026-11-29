@@ -7,7 +7,7 @@ import sys
 import venv
 
 
-TOOL_REF = "0781c3d489705c74b6a03e15aeb6583f978a1327"
+TOOL_REF = "41ea53c5d03707c450a08f7fb4b1bdf785c7e195"
 TOOL_REPOSITORY = "https://github.com/brainboxemb/tool.cad.git-project.git"
 
 

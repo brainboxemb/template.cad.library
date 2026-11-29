@@ -98,6 +98,25 @@
       "command": "python",
       "args": ["${workspaceFolder}/scripts/cad-git.py", "finish"],
       "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Recover sync",
+      "type": "process",
+      "command": "python",
+      "args": ["${workspaceFolder}/scripts/cad-git.py", "recover"],
+      "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Recover work to issue",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "recover",
+        "--issue",
+        "${input:cadGitRecoverIssue}"
+      ],
+      "problemMatcher": []
     }
   ],
   "inputs": [
@@ -130,6 +149,11 @@
       "id": "cadGitCommitMessage",
       "type": "promptString",
       "description": "Commit message"
+    },
+    {
+      "id": "cadGitRecoverIssue",
+      "type": "promptString",
+      "description": "Issue number for accidental permanent-branch work"
     }
   ]
 }

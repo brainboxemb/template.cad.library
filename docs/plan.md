@@ -2,13 +2,32 @@
 
 ## Now
 
+### #128 — local CAD Git recovery and stable developer-workflow checkpoint
+
+Complete the template-first local VS Code + Codex developer workflow.
+
+Already accepted on `dev`:
+
+- repo-local pinned `cad-git` bootstrap;
+- `status` and `start`;
+- controlled `build.yml` focus;
+- safe `save` commit/push;
+- PR creation/showing through official `gh`;
+- `finish` that validates checks and only posts the repository-owned
+  `/merge` command.
+
+#128 adds the remaining recovery contracts and refreshes the repository handoff.
+After it is green and merged to `dev`, create one `dev -> main` template
+checkpoint through the existing `/merge` policy. Then pin a stable released
+`tool.cad.git-project` version and qualify stable template `main` before
+Forge adoption.
+
 ### #115 — make release publication repository-local
 
 Move strict release-command parsing, stable-head checks, annotated tag/GitHub
 Release publication and idempotent verification into `modules/release`.
 `.github/workflows/release.yml` must use only repository-local release code and
 must not checkout or call a reusable workflow from `tool.py.lib.ci`.
-
 
 ### #106 — explicit API-probe runs and isolated publication
 
@@ -34,7 +53,6 @@ Keep the gate fail-closed: no current PR CI, a latest pending run, or a latest
 failed run still blocks integration. This is merge-policy infrastructure only;
 CAD/model/release semantics remain unchanged.
 
-
 ### #90 — reviewed conflict recovery for permanent branch merges
 
 Restore the reviewed `/merge-resolved` contract lost during the local
@@ -44,9 +62,6 @@ conflicted direct permanent merge. This is required before canonical Forge can
 complete its current `dev -> exp` synchronization without squash, rebase or
 manual ref mutation.
 
-
-
-
 ### #77 — bind permanent dispatches to the current branch head
 
 Make policy-dispatched permanent qualification robust against GitHub event-SHA
@@ -54,7 +69,6 @@ lag immediately after a merge. The build job must explicitly check out the
 current permanent ref, resolve that checked-out SHA once, and use it for CI
 history selection and durable publication while retaining the publisher's
 fail-closed source freshness check.
-
 
 ### #73 — optional experimental integration line
 
