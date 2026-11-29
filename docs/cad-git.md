@@ -16,86 +16,62 @@ the workspace root.
 
 ## First use
 
-Run the VS Code task:
+Run:
 
 ```text
 CAD Git: Status
 ```
 
-or from the integrated terminal:
+The repo-local launcher creates a cached virtual environment below
+`.cache/cad-git/` and installs the exact pinned tool revision. Nothing needs
+to be installed globally.
 
-```powershell
-python scripts/cad-git.py status
-```
+## Normal issue flow
 
-The launcher creates a repository-local cached virtual environment below
-`.cache/cad-git/` on first use and installs the exact pinned
-`tool.cad.git-project` revision. Later calls reuse that environment.
-
-Nothing needs to be installed globally.
-
-## Start normal issue work
-
-From a clean permanent branch, run:
+Start:
 
 ```text
 CAD Git: Start issue
 ```
 
-and enter the GitHub issue number.
+Set the smallest correct selection using one of the `CAD Git: Focus ...`
+tasks, or combine focus flags in the integrated terminal/Codex.
 
-The tool:
-
-- reads `cad-git.toml`;
-- uses `dev` as the normal base;
-- treats `main`, `dev` and `exp` as permanent source lanes;
-- updates the base only by fast-forward;
-- creates `issue/<number>`;
-- refuses dirty or already short-lived starting states;
-- reports stale `build.yml` focus instead of activating it.
-
-## Set focused build selection
-
-After starting the work branch, use one of:
+After editing and running the relevant tests, save the work with:
 
 ```text
-CAD Git: Focus module
-CAD Git: Focus library
-CAD Git: Focus library test
-CAD Git: Focus model
-CAD Git: Focus API probe
+CAD Git: Save work
 ```
 
-The CLI equivalents are, for example:
+and enter the commit message.
 
-```powershell
-python scripts/cad-git.py focus --module developer-workflow
-python scripts/cad-git.py focus --library-test test_import.py
-python scripts/cad-git.py focus --model simple-box
+The save operation:
+
+- works only on a short-lived branch;
+- lists the changed paths before committing;
+- rejects unresolved conflicts;
+- rejects visible paths under configured generated/cache prefixes;
+- creates a normal commit;
+- pushes normally and sets the upstream when needed;
+- never force-pushes or rewrites history.
+
+If the commit succeeded but the network push failed, invoking save again can
+retry publishing the already-local commit.
+
+The template currently forbids visible save candidates under:
+
+```text
+build/
+.cache/
 ```
 
-For multiple selection axes, use the terminal/Codex and combine flags in one
-command.
-
-The `cad-library-v1` adapter writes the complete known `build.yml` schema.
-It validates selected module/model/API-probe ids and library-test paths against
-the repository. A selected library test automatically enables the library.
-
-It refuses:
-
-- `main`, `dev` and `exp`;
-- an empty selection;
-- unknown selected owners/test paths;
-- replacing a `build.yml` that already has local changes.
-
-This avoids accidentally activating stale selections by editing only the old
-`branch:` marker.
+Ignored files remain ignored by normal Git behavior. `build.yml` is source
+selection and is not the same as the generated `build/` directory.
 
 ## What is not automated yet
 
 The tool does **not** yet:
 
-- commit/push work;
 - open/update a pull request;
 - request `/merge`;
 - recover common Git mistakes.
@@ -106,25 +82,16 @@ Those are later command slices with separate safety contracts.
 
 A normal request can be short:
 
-> Work on issue #125. Read AGENTS.md and the repository plan/design/manual.
-> Run CAD Git: Status first. Use CAD Git: Start issue when a new work branch is
-> required, then set the smallest correct focus selection. Do not choose a merge
-> method yourself.
+> Work on issue #126. Read AGENTS.md and the repository plan/design/manual.
+> Run CAD Git: Status first. Use CAD Git: Start issue when needed, set the
+> smallest correct focus, implement/test the work, then use CAD Git: Save work.
+> Do not choose a merge method yourself.
 
 The repository remains the context source; a long copied chat transcript is not
 required.
 
 ## Template acceptance boundary
 
-This repository proves the library-class integration before Forge consumes it:
-
-- pinned local tool bootstrap;
-- `cad-git.toml` branch/focus policy;
-- VS Code task surface;
-- `main/dev/exp` behavior;
-- safe complete `build.yml` focus replacement;
-- real temporary-Git integration tests.
-
 The complete workflow remains on template `dev` while additional command
-slices are proven. Only after the local workflow is sufficiently complete is it
+slices are proven. Only after PR/finish/recovery are accepted is the workflow
 promoted once to stable template `main` and then adopted in Forge.

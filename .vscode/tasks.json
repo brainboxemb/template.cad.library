@@ -80,6 +80,17 @@
         "${input:cadGitApiProbe}"
       ],
       "problemMatcher": []
+    },
+    {
+      "label": "CAD Git: Save work",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "${workspaceFolder}/scripts/cad-git.py",
+        "save",
+        "${input:cadGitCommitMessage}"
+      ],
+      "problemMatcher": []
     }
   ],
   "inputs": [
@@ -107,6 +118,11 @@
       "id": "cadGitApiProbe",
       "type": "promptString",
       "description": "API probe id"
+    },
+    {
+      "id": "cadGitCommitMessage",
+      "type": "promptString",
+      "description": "Commit message"
     }
   ]
 }
